@@ -1,1 +1,595 @@
-hello world !
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Komik Kuis Mikrokontroler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-yellow: #FFD700;
+            --primary-red: #FF4136;
+            --primary-blue: #0074D9;
+            --primary-green: #2ECC40;
+            --bg-color: #F4F4F9;
+            --ink-black: #111111;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Comic Neue', cursive;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(var(--ink-black) 1px, transparent 0);
+            background-size: 15px 15px;
+            color: var(--ink-black);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .comic-font {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 2px;
+        }
+
+        /* Comic Panel Container */
+        .comic-panel {
+            background-color: #ffffff;
+            border: 5px solid var(--ink-black);
+            border-radius: 10px;
+            box-shadow: 10px 10px 0px var(--ink-black);
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            position: relative;
+            display: none;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .comic-panel.active {
+            display: block;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Typography & Colors */
+        .title-box {
+            background-color: var(--primary-yellow);
+            border: 4px solid var(--ink-black);
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            transform: rotate(-2deg);
+            box-shadow: 4px 4px 0px var(--ink-black);
+        }
+
+        .text-center { text-align: center; }
+        .text-red { color: var(--primary-red); }
+        .text-blue { color: var(--primary-blue); }
+
+        /* Buttons */
+        .btn {
+            font-family: 'Bangers', cursive;
+            font-size: 1.5rem;
+            padding: 10px 25px;
+            border: 4px solid var(--ink-black);
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 5px 5px 0px var(--ink-black);
+            transition: all 0.1s;
+            margin: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn:active {
+            transform: translate(5px, 5px);
+            box-shadow: 0px 0px 0px var(--ink-black);
+        }
+
+        .btn-primary { background-color: var(--primary-yellow); color: var(--ink-black); }
+        .btn-blue { background-color: var(--primary-blue); color: #fff; }
+        .btn-red { background-color: var(--primary-red); color: #fff; }
+
+        /* Question Area */
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: #f0f0f0;
+            padding: 15px;
+            border: 3px dashed var(--ink-black);
+            border-radius: 10px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            font-family: 'Comic Neue', cursive;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: left;
+            padding: 12px 20px;
+            background-color: #fff;
+            border: 3px solid var(--ink-black);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            background-color: #e0e0e0;
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            background-color: var(--primary-green);
+            color: white;
+            border-color: var(--ink-black);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--primary-red);
+            color: white;
+            border-color: var(--ink-black);
+        }
+
+        /* Timer & Stats */
+        .header-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .timer-box {
+            background-color: var(--primary-red);
+            color: white;
+            padding: 5px 15px;
+            border: 3px solid var(--ink-black);
+            border-radius: 5px;
+            font-family: 'Bangers', cursive;
+            font-size: 1.5rem;
+        }
+
+        .timer-box.warning {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); background-color: #ff0000; }
+            100% { transform: scale(1); }
+        }
+
+        /* Feedback Bubble */
+        .feedback-bubble {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            background: var(--primary-yellow);
+            border: 4px solid var(--ink-black);
+            padding: 10px 20px;
+            font-family: 'Bangers', cursive;
+            font-size: 2rem;
+            border-radius: 50%;
+            transform: rotate(15deg);
+            box-shadow: 4px 4px 0 var(--ink-black);
+            display: none;
+            z-index: 10;
+        }
+
+        .feedback-bubble.show { display: block; animation: popIn 0.2s; }
+
+        /* Progress Bar */
+        .progress-bar-bg {
+            width: 100%;
+            height: 15px;
+            background-color: #ddd;
+            border: 3px solid var(--ink-black);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--primary-blue);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Characters (Visual elements) */
+        .character-emoji {
+            font-size: 4rem;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN: START -->
+    <div id="screen-start" class="comic-panel active text-center">
+        <div class="character-emoji">🤖💥</div>
+        <div class="title-box">KUIS MIKROKONTROLER!</div>
+        <p style="font-size: 1.2rem; margin-bottom: 20px; font-weight: bold;">
+            Siap uji pemahamanmu tentang CPU, Sensor, dan Logika Boolean?<br>
+            Ada 2 Level yang menantang!
+        </p>
+        <button class="btn btn-primary" onclick="startLevel1()">MULAI LEVEL 1!</button>
+    </div>
+
+    <!-- SCREEN: LEVEL 1 & 2 (Shared UI) -->
+    <div id="screen-quiz" class="comic-panel">
+        <div id="feedback" class="feedback-bubble">BENAR!</div>
+        
+        <div class="header-stats">
+            <div id="level-indicator">LEVEL 1</div>
+            <div id="timer-display" class="timer-box" style="display: none;">01:00</div>
+            <div id="score-display">SKOR: 0</div>
+        </div>
+
+        <div class="progress-bar-bg">
+            <div id="progress-bar" class="progress-bar-fill"></div>
+        </div>
+
+        <div id="question-number" style="font-weight: bold; margin-bottom: 10px;">Soal 1 / 5</div>
+        <div id="question-text" class="question-text"></div>
+        
+        <div id="options-container" class="options-container">
+            <!-- Options injected via JS -->
+        </div>
+    </div>
+
+    <!-- SCREEN: TRANSITION (After Level 1) -->
+    <div id="screen-transition" class="comic-panel text-center">
+        <div class="title-box" style="background-color: var(--primary-blue); color: white;">LEVEL 1 SELESAI!</div>
+        <div class="character-emoji">🎉</div>
+        <h2 id="transition-score" style="font-size: 2rem; margin-bottom: 20px;">Skor Kamu: 0 / 5</h2>
+        <p style="font-size: 1.2rem; margin-bottom: 20px;">Siap untuk tantangan Level 2?<br>Di sini kamu hanya punya waktu <b>1 MENIT</b> per soal!</p>
+        <button class="btn btn-primary" onclick="startLevel2()">LANJUT LEVEL 2</button>
+        <button class="btn btn-red" onclick="startLevel1()">ULANGI LEVEL 1</button>
+    </div>
+
+    <!-- SCREEN: GAME OVER (End of Level 2) -->
+    <div id="screen-end" class="comic-panel text-center">
+        <div class="title-box" style="background-color: var(--primary-green); color: white;">TAMAT!</div>
+        <div class="character-emoji">🏆</div>
+        <h2 id="final-score" style="font-size: 2rem; margin-bottom: 20px;">Skor Akhir: 0 / 10</h2>
+        <p id="end-message" style="font-size: 1.2rem; margin-bottom: 20px;"></p>
+        <button class="btn btn-blue" onclick="location.reload()">MAIN DARI AWAL</button>
+    </div>
+
+    <script>
+        // --- DATA SOAL ---
+        const questionsLevel1 = [
+            {
+                question: "Apa definisi dari Mikrokontroler?",
+                options: [
+                    "Komputer raksasa untuk pusat data",
+                    "Sistem komputer dalam satu chip yang memuat CPU, memori, dan I/O",
+                    "Perangkat yang hanya bisa mengubah tegangan analog ke digital",
+                    "Alat khusus untuk mengukur suhu ruangan"
+                ],
+                answer: 1
+            },
+            {
+                question: "Sebutkan empat blok utama penyusun Mikrokontroler...",
+                options: [
+                    "CPU, RAM, ROM, dan Harddisk",
+                    "Keyboard, Mouse, Monitor, dan Printer",
+                    "CPU, Memori, Periferal I/O, dan Clock",
+                    "Sensor, Aktuator, Kabel, dan Baterai"
+                ],
+                answer: 2
+            },
+            {
+                question: "Perangkat yang mengubah besaran fisik (seperti suhu) menjadi sinyal listrik disebut...",
+                options: [
+                    "Aktuator",
+                    "Mikrokontroler",
+                    "Sensor",
+                    "Resistor"
+                ],
+                answer: 2
+            },
+            {
+                question: "Pada model Input-Proses-Output (IPO), lampu yang menyala setelah sensor mendeteksi gerakan berperan sebagai...",
+                options: [
+                    "Input",
+                    "Proses",
+                    "Output (Aktuator)",
+                    "Sistem Kontrol"
+                ],
+                answer: 2
+            },
+            {
+                question: "Dalam logika Boolean, operasi logika AND (∧) akan bernilai BENAR (1) jika...",
+                options: [
+                    "Salah satu input bernilai 1",
+                    "Kedua input bernilai 1",
+                    "Kedua input bernilai 0",
+                    "Input pertama bernilai 1"
+                ],
+                answer: 1
+            }
+        ];
+
+        const questionsLevel2 = [
+            {
+                question: "Arduino Uno (ADC 10-bit, Vref = 5V) membaca tegangan 2,5V. Berapa nilai yang dihasilkan fungsi analogRead()?",
+                options: ["256", "512", "1024", "2048"],
+                answer: 1
+            },
+            {
+                question: "Berapakah resolusi ADC pada Arduino Uno dengan Vref 5V? (Rumus: ΔV = Vref / 2^n)",
+                options: ["≈ 4,88 mV", "≈ 5,00 mV", "≈ 10,00 mV", "≈ 2,44 mV"],
+                answer: 0
+            },
+            {
+                question: "Sebuah sensor 5V dihubungkan ke ESP32 (maks 3,3V) melalui pembagi tegangan R1=2kΩ (atas) dan R2=1kΩ (bawah). Berapa tegangan di pin ESP32? (Vout = Vin × R2/(R1+R2))",
+                options: ["1,67 V", "2,50 V", "3,30 V", "5,00 V"],
+                answer: 0
+            },
+            {
+                question: "ESP32 tidak bisa menggunakan ADC2 saat fitur apa sedang aktif?",
+                options: ["Bluetooth", "Wi-Fi", "PWM", "Deep Sleep"],
+                answer: 1
+            },
+            {
+                question: "Pulsa echo sensor ultrasonik HC-SR04 terbaca selama 580 µs. Berapa jarak objek tersebut? (d = (t × 0,0343) / 2)",
+                options: ["9,95 cm", "19,89 cm", "5,00 cm", "29,80 cm"],
+                answer: 0
+            },
+            {
+                question: "Hukum Boolean yang menyatakan bahwa ¬(A ∧ B) ≡ ¬A ∨ ¬B adalah...",
+                options: ["Hukum Distributif", "Hukum Identitas", "Hukum De Morgan", "Hukum Komutatif"],
+                answer: 2
+            },
+            {
+                question: "Dengan Vcc = 5V, berapakah nilai analogWrite() yang dibutuhkan agar tegangan rata-rata PWM ≈ 1,25V?",
+                options: ["64", "128", "255", "32"],
+                answer: 0
+            },
+            {
+                question: "Pada sensor LDR dengan resistor 10kΩ di bawah (ke GND), tegangan pin akan rendah saat kondisi...",
+                options: ["Terang", "Gelap", "Suhu tinggi", "Suhu rendah"],
+                answer: 0
+            },
+            {
+                question: "Jika fungsi analogWrite(9, 128) dijalankan pada Arduino (Vcc = 5V), berapakah Duty Cycle-nya?",
+                options: ["25%", "50,2%", "75%", "100%"],
+                answer: 1
+            },
+            {
+                question: "Sederhanakan ekspresi Boolean berikut: F = (A ∧ B) ∨ (A ∧ ¬B)",
+                options: ["F = A", "F = B", "F = A ∧ B", "F = A ∨ B"],
+                answer: 0
+            }
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentLevel = 1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let questions = [];
+        let timerInterval;
+        let timeLeft = 60;
+        const timeLimit = 60;
+
+        // --- DOM ELEMENTS ---
+        const screens = {
+            start: document.getElementById('screen-start'),
+            quiz: document.getElementById('screen-quiz'),
+            transition: document.getElementById('screen-transition'),
+            end: document.getElementById('screen-end')
+        };
+        const ui = {
+            levelIndicator: document.getElementById('level-indicator'),
+            timerDisplay: document.getElementById('timer-display'),
+            scoreDisplay: document.getElementById('score-display'),
+            progressBar: document.getElementById('progress-bar'),
+            questionNumber: document.getElementById('question-number'),
+            questionText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            feedback: document.getElementById('feedback'),
+            transitionScore: document.getElementById('transition-score'),
+            finalScore: document.getElementById('final-score'),
+            endMessage: document.getElementById('end-message')
+        };
+
+        // --- FUNCTIONS ---
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenName].classList.add('active');
+        }
+
+        function startLevel1() {
+            currentLevel = 1;
+            questions = questionsLevel1;
+            currentQuestionIndex = 0;
+            score = 0;
+            ui.levelIndicator.innerText = "LEVEL 1";
+            ui.timerDisplay.style.display = 'none';
+            ui.scoreDisplay.innerText = `SKOR: ${score}`;
+            
+            clearInterval(timerInterval);
+            showScreen('quiz');
+            loadQuestion();
+        }
+
+        function startLevel2() {
+            currentLevel = 2;
+            questions = questionsLevel2;
+            currentQuestionIndex = 0;
+            score = 0;
+            ui.levelIndicator.innerText = "LEVEL 2";
+            ui.timerDisplay.style.display = 'block';
+            ui.scoreDisplay.innerText = `SKOR: ${score}`;
+            
+            showScreen('quiz');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            
+            // Update UI
+            ui.questionNumber.innerText = `Soal ${currentQuestionIndex + 1} / ${questions.length}`;
+            ui.questionText.innerText = q.question;
+            ui.optionsContainer.innerHTML = '';
+            
+            // Progress Bar
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            ui.progressBar.style.width = `${progress}%`;
+
+            // Render Options
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `${String.fromCharCode(65 + index)}. ${opt}`;
+                btn.onclick = () => handleAnswer(index, btn);
+                ui.optionsContainer.appendChild(btn);
+            });
+
+            // Handle Timer for Level 2
+            if (currentLevel === 2) {
+                startTimer();
+            }
+        }
+
+        function handleAnswer(selectedIndex, btnElement) {
+            if (currentLevel === 2) clearInterval(timerInterval);
+            
+            const q = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.answer;
+
+            // Disable all buttons
+            const allButtons = ui.optionsContainer.querySelectorAll('.option-btn');
+            allButtons.forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                score++;
+                ui.scoreDisplay.innerText = `SKOR: ${score}`;
+                showFeedback("BENAR!", "#2ECC40");
+            } else {
+                btnElement.classList.add('wrong');
+                // Show correct answer
+                allButtons[q.answer].classList.add('correct');
+                showFeedback("SALAH!", "#FF4136");
+            }
+
+            // Next Question after delay
+            setTimeout(() => {
+                hideFeedback();
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    loadQuestion();
+                } else {
+                    endLevel();
+                }
+            }, 1500);
+        }
+
+        function showFeedback(text, color) {
+            ui.feedback.innerText = text;
+            ui.feedback.style.backgroundColor = color;
+            ui.feedback.style.color = "white";
+            ui.feedback.classList.add('show');
+        }
+
+        function hideFeedback() {
+            ui.feedback.classList.remove('show');
+        }
+
+        // --- TIMER LOGIC (LEVEL 2 ONLY) ---
+        function startTimer() {
+            timeLeft = timeLimit;
+            updateTimerDisplay();
+            ui.timerDisplay.classList.remove('warning');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 10) {
+                    ui.timerDisplay.classList.add('warning');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            ui.timerDisplay.innerText = `0${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        function handleTimeOut() {
+            // Disable all buttons
+            const allButtons = ui.optionsContainer.querySelectorAll('.option-btn');
+            allButtons.forEach(b => b.disabled = true);
+            
+            // Highlight correct answer
+            const q = questions[currentQuestionIndex];
+            allButtons[q.answer].classList.add('correct');
+            
+            showFeedback("WAKTU HABIS!", "#FF4136");
+
+            setTimeout(() => {
+                hideFeedback();
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    loadQuestion();
+                } else {
+                    endLevel();
+                }
+            }, 2000);
+        }
+
+        // --- END OF LEVEL LOGIC ---
+        function endLevel() {
+            clearInterval(timerInterval);
+            if (currentLevel === 1) {
+                ui.transitionScore.innerText = `Skor Kamu: ${score} / ${questions.length}`;
+                showScreen('transition');
+            } else {
+                ui.finalScore.innerText = `Skor Akhir: ${score} / ${questions.length}`;
+                if (score === 10) {
+                    ui.endMessage.innerText = "LUAR BIASA! Kamu benar-benar Ahli Mikrokontroler! 🚀";
+                } else if (score >= 7) {
+                    ui.endMessage.innerText = "Kerja bagus! Pemahamanmu sudah sangat baik. 👍";
+                } else {
+                    ui.endMessage.innerText = "Jangan menyerah! Ayo pelajari lagi bab Mikrokontroler. 💪";
+                }
+                showScreen('end');
+            }
+        }
+    </script>
+</body>
+</html>
